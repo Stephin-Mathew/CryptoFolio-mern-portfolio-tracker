@@ -9,7 +9,14 @@ function WeightBar({ pct }) {
   // width = weightPct * 2, min 2%, max 100%
   const barWidth = Math.min(100, Math.max(2, pct * 2));
   return (
-    <span style={{ flex: 1, height: 3, background: 'var(--progress-track)', borderRadius: 2, display: 'inline-block', minWidth: 20 }}>
+    <span
+      role="progressbar"
+      aria-valuenow={Math.round(pct)}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-label={`Portfolio weight ${pct.toFixed(0)}%`}
+      style={{ flex: 1, height: 3, background: 'var(--progress-track)', borderRadius: 2, display: 'inline-block', minWidth: 20 }}
+    >
       <span style={{ display: 'block', width: `${barWidth}%`, height: 3, background: 'var(--progress-fill)', borderRadius: 2 }} />
     </span>
   );
@@ -17,7 +24,7 @@ function WeightBar({ pct }) {
 
 /** Single holding row */
 function HoldingRow({ row, prices }) {
-  const { fmtPrice, fmtPct, currency } = useCurrency();
+  const { fmt, fmtPrice, fmtPct, currency } = useCurrency();
   const priceEntry = prices[row.symbol];
   const name = getAssetName(row.symbol, null, priceEntry);
 
@@ -27,9 +34,10 @@ function HoldingRow({ row, prices }) {
 
   return (
     <div
+      role="row"
       style={{
         display: 'grid',
-        gridTemplateColumns: 'minmax(0, 1.6fr) minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(0, 0.8fr)',
+        gridTemplateColumns: 'minmax(0, 1.5fr) minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 0.8fr)',
         alignItems: 'center',
         gap: 6,
         padding: '8px 0',
@@ -38,7 +46,7 @@ function HoldingRow({ row, prices }) {
       }}
     >
       {/* Asset column */}
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', minWidth: 0 }}>
+      <div role="cell" style={{ display: 'flex', gap: 8, alignItems: 'center', minWidth: 0 }}>
         <AssetLogo
           symbol={row.symbol}
           assetType={row.assetType || priceEntry?.assetType || 'crypto'}
@@ -76,21 +84,45 @@ function HoldingRow({ row, prices }) {
         </div>
       </div>
 
-      {/* Price column */}
-      <div style={{ textAlign: 'right', fontSize: 12, whiteSpace: 'nowrap', color: 'var(--text-primary)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-        {fmtPrice(row.price)}
+      {/* Value & Price column */}
+      <div role="cell" style={{ textAlign: 'right', minWidth: 0, overflow: 'hidden' }}>
+        <div
+          style={{
+            fontSize: 12,
+            fontWeight: 500,
+            whiteSpace: 'nowrap',
+            color: 'var(--text-primary)',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            fontVariantNumeric: 'tabular-nums',
+          }}
+        >
+          {fmt(row.valueUsd, true)}
+        </div>
+        <div
+          style={{
+            fontSize: 10,
+            color: 'var(--text-muted)',
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            fontVariantNumeric: 'tabular-nums',
+          }}
+        >
+          {fmtPrice(row.price)}
+        </div>
       </div>
 
       {/* Weight column */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 4, paddingLeft: 4, minWidth: 0, overflow: 'hidden' }}>
-        <span style={{ fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+      <div role="cell" style={{ display: 'flex', alignItems: 'center', gap: 4, paddingLeft: 4, minWidth: 0, overflow: 'hidden' }}>
+        <span style={{ fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
           {row.weightPct < 1 ? '<1%' : `${row.weightPct.toFixed(0)}%`}
         </span>
         <WeightBar pct={row.weightPct} />
       </div>
 
       {/* 24h chip column */}
-      <div style={{ textAlign: 'right', minWidth: 0, overflow: 'hidden', flexShrink: 0 }}>
+      <div role="cell" style={{ textAlign: 'right', minWidth: 0, overflow: 'hidden', flexShrink: 0 }}>
         {row.isFixed ? (
           <span className="chip chip-warning" style={{ fontSize: 11, padding: '2px 6px' }}>Fixed</span>
         ) : (
@@ -103,7 +135,7 @@ function HoldingRow({ row, prices }) {
   );
 }
 
-export function HoldingsPanel({ perSymbol = [], prices = {}, loading }) {
+export function HoldingsPanel({ perSymbol = [], prices = {}, loading, onOpenAddHoldingModal }) {
   const TOP_N = 16;
   const shown = perSymbol.slice(0, TOP_N);
   const total = perSymbol.length;
@@ -148,9 +180,10 @@ export function HoldingsPanel({ perSymbol = [], prices = {}, loading }) {
 
       {/* Sticky header row */}
       <div
+        role="row"
         style={{
           display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1.6fr) minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(0, 0.8fr)',
+          gridTemplateColumns: 'minmax(0, 1.5fr) minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 0.8fr)',
           gap: 6,
           padding: '0 0 8px',
           borderBottom: '1px solid var(--divider-1)',
@@ -160,11 +193,13 @@ export function HoldingsPanel({ perSymbol = [], prices = {}, loading }) {
           zIndex: 1,
         }}
       >
-        {['Asset', 'Price', 'Weight', '24h'].map((h, i) => (
+        {['Asset', 'Value', 'Weight', '24h'].map((h, i) => (
           <span
             key={h}
+            role="columnheader"
             style={{
               fontSize: 11,
+              fontWeight: 500,
               color: 'var(--text-muted)',
               textAlign: i === 1 || i === 3 ? 'right' : 'left',
               paddingLeft: i === 2 ? 4 : 0,
@@ -188,8 +223,28 @@ export function HoldingsPanel({ perSymbol = [], prices = {}, loading }) {
         }}
       >
         {total === 0 ? (
-          <div style={{ padding: '24px 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
-            No holdings yet
+          <div style={{ padding: '32px 16px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, height: '100%' }}>
+            <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+              No holdings recorded yet
+            </div>
+            {onOpenAddHoldingModal ? (
+              <button
+                type="button"
+                onClick={onOpenAddHoldingModal}
+                className="btn-primary"
+                style={{ fontSize: 12, padding: '6px 14px', borderRadius: 8, cursor: 'pointer' }}
+              >
+                + Add your first asset
+              </button>
+            ) : (
+              <Link
+                to="/holdings"
+                className="btn-primary"
+                style={{ fontSize: 12, padding: '6px 14px', borderRadius: 8, textDecoration: 'none', display: 'inline-block' }}
+              >
+                Go to Holdings →
+              </Link>
+            )}
           </div>
         ) : (
           shown.map((row) => (

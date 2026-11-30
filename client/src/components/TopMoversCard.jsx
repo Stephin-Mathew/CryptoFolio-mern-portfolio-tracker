@@ -244,6 +244,8 @@ export function TopMoversCard({ movers = {}, metrics = {} }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <div style={{ display: 'flex', background: 'var(--shell-bg)', borderRadius: 8, padding: 2, border: '1px solid var(--divider-2)' }}>
             <button
+              type="button"
+              aria-pressed={metricMode === 'pct'}
               onClick={() => setMetricMode('pct')}
               style={{
                 background: metricMode === 'pct' ? 'var(--card-bg)' : 'transparent',
@@ -260,9 +262,11 @@ export function TopMoversCard({ movers = {}, metrics = {} }) {
                 transition: 'all 0.15s ease',
               }}
             >
-              <Percent size={10} /> % Return
+              <Percent size={10} aria-hidden="true" /> % Return
             </button>
             <button
+              type="button"
+              aria-pressed={metricMode === 'usd'}
               onClick={() => setMetricMode('usd')}
               style={{
                 background: metricMode === 'usd' ? 'var(--card-bg)' : 'transparent',
@@ -279,7 +283,7 @@ export function TopMoversCard({ movers = {}, metrics = {} }) {
                 transition: 'all 0.15s ease',
               }}
             >
-              <DollarSign size={10} /> $ Impact
+              <DollarSign size={10} aria-hidden="true" /> $ Impact
             </button>
           </div>
 

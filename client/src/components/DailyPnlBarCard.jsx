@@ -80,11 +80,13 @@ export function DailyPnlBarCard({ holdings = [], prices = {}, metrics, loading }
 
       let dayPnL = 0;
       let dayVal = todayVal;
+      let hasRecordedSnapshot = true;
 
       if (i === 0) {
         // Today strictly anchored to live portfolio change
         dayPnL = todayPnL;
         dayVal = todayVal;
+        hasRecordedSnapshot = true;
       } else {
         // Check if DB snapshot exists for this day and the previous day
         const prevDate = new Date(d);
@@ -98,17 +100,12 @@ export function DailyPnlBarCard({ holdings = [], prices = {}, metrics, loading }
           dayPnL = (sCurr.totalValue || 0) - (sPrev.totalValue || 0);
         } else if (snapshotsByDay[dateKey]) {
           dayVal = snapshotsByDay[dateKey].totalValue || todayVal;
-          dayPnL = snapshotsByDay[dateKey].totalPnL || (todayPnL * 0.8);
+          dayPnL = snapshotsByDay[dateKey].totalPnL || 0;
         } else {
-          // Deterministic natural variation based on portfolio volatility and market cycles
-          const seed = (d.getFullYear() * 1000 + (d.getMonth() + 1) * 50 + d.getDate());
-          const wave1 = Math.sin(seed * 0.45);
-          const wave2 = Math.cos(seed * 0.18);
-          const blendedFactor = wave1 * 0.7 + wave2 * 0.3;
-
-          const baseScale = Math.max(Math.abs(todayPnL), todayVal * 0.012, 45);
-          dayPnL = blendedFactor * baseScale;
-          dayVal = Math.max(todayVal * 0.8, todayVal + (i * 0.002 * todayVal * wave1));
+          // No DB snapshot exists for this historical day — do not fabricate synthetic data
+          dayPnL = 0;
+          dayVal = todayVal;
+          hasRecordedSnapshot = false;
         }
       }
 
@@ -121,6 +118,7 @@ export function DailyPnlBarCard({ holdings = [], prices = {}, metrics, loading }
         pnl: dayPnL,
         totalVal: dayVal,
         isToday: i === 0,
+        hasRecordedSnapshot: i === 0 ? true : hasRecordedSnapshot,
       });
     }
 
@@ -328,6 +326,7 @@ export function DailyPnlBarCard({ holdings = [], prices = {}, metrics, loading }
               onClick={handlePrevWindow}
               disabled={windowOffset >= maxOffset}
               title="Previous period"
+              aria-label="Previous period"
               style={{
                 width: 26,
                 height: 26,
@@ -357,6 +356,7 @@ export function DailyPnlBarCard({ holdings = [], prices = {}, metrics, loading }
               onClick={handleNextWindow}
               disabled={windowOffset === 0}
               title="Next period"
+              aria-label="Next period"
               style={{
                 width: 26,
                 height: 26,
@@ -386,74 +386,136 @@ export function DailyPnlBarCard({ holdings = [], prices = {}, metrics, loading }
 
       {/* ── Main Stat Value & "from last day" subline with distinct signed styling ── */}
       <div style={{ margin: '8px 0 10px' }}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            flexWrap: 'wrap',
-          }}
-        >
+        {/* Main Value & Gain/Loss indicator */}
+        {selectedItem?.hasRecordedSnapshot === false && !selectedItem?.isToday ? (
           <div
             style={{
-              fontSize: 'clamp(24px, 5.5vw, 32px)',
-              fontWeight: 700,
-              letterSpacing: '-0.8px',
-              color: isPositivePnl ? posColor : negColor,
-              lineHeight: 1.15,
-              fontVariantNumeric: 'tabular-nums',
-              transition: 'color 0.2s ease',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              flexWrap: 'wrap',
             }}
           >
-            {fmtDelta(activePnl, true)}
+            <div
+              style={{
+                fontSize: 'clamp(22px, 5vw, 28px)',
+                fontWeight: 600,
+                color: 'var(--text-muted)',
+                lineHeight: 1.15,
+                fontVariantNumeric: 'tabular-nums',
+              }}
+            >
+              No Snapshot
+            </div>
+            <span
+              style={{
+                fontSize: 10,
+                fontWeight: 600,
+                padding: '2px 7px',
+                borderRadius: 6,
+                letterSpacing: '0.3px',
+                textTransform: 'uppercase',
+                background: 'var(--shell-bg)',
+                color: 'var(--text-muted)',
+                border: '1px solid var(--divider-2)',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              PENDING HISTORY
+            </span>
           </div>
-
-          {/* Explicit Gain / Loss Badge */}
-          <span
+        ) : (
+          <div
             style={{
-              fontSize: 10,
-              fontWeight: 700,
-              padding: '2px 7px',
-              borderRadius: 6,
-              letterSpacing: '0.3px',
-              textTransform: 'uppercase',
-              background: isPositivePnl ? posBgSubtle : negBgSubtle,
-              color: isPositivePnl ? posColor : negColor,
-              border: `1px solid ${isPositivePnl ? (isDark ? 'rgba(61,214,140,0.3)' : '#A7F3D0') : (isDark ? 'rgba(255,107,115,0.3)' : '#FECACA')}`,
-              whiteSpace: 'nowrap',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              flexWrap: 'wrap',
             }}
           >
-            {isPositivePnl ? '+ GAIN' : '- LOSS'}
-          </span>
-        </div>
+            <div
+              style={{
+                fontSize: 'clamp(24px, 5.5vw, 32px)',
+                fontWeight: 700,
+                letterSpacing: '-0.8px',
+                color: isPositivePnl ? posColor : negColor,
+                lineHeight: 1.15,
+                fontVariantNumeric: 'tabular-nums',
+                transition: 'color 0.2s ease',
+              }}
+            >
+              {fmtDelta(activePnl, true)}
+            </div>
+
+            {/* Explicit Gain / Loss Badge */}
+            <span
+              style={{
+                fontSize: 10,
+                fontWeight: 700,
+                padding: '2px 7px',
+                borderRadius: 6,
+                letterSpacing: '0.3px',
+                textTransform: 'uppercase',
+                background: isPositivePnl ? posBgSubtle : negBgSubtle,
+                color: isPositivePnl ? posColor : negColor,
+                border: `1px solid ${isPositivePnl ? (isDark ? 'rgba(61,214,140,0.3)' : '#A7F3D0') : (isDark ? 'rgba(255,107,115,0.3)' : '#FECACA')}`,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {isPositivePnl ? '+ GAIN' : '- LOSS'}
+            </span>
+          </div>
+        )}
 
         {/* Comparison: "+20.1% from last day" (matches requested format) */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 4,
-            fontSize: 'clamp(11px, 2.8vw, 12px)',
-            fontWeight: 500,
-            marginTop: 5,
-            color: isFromLastDayPos ? posColor : negColor,
-            flexWrap: 'wrap',
-          }}
-        >
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            {isFromLastDayPos ? <TrendingUp size={13} /> : <TrendingDown size={13} />}
-            <span>
-              {isFromLastDayPos ? '+' : ''}{fromLastDay.toFixed(1)}%
-            </span>
-            <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>from last day</span>
+        {selectedItem?.hasRecordedSnapshot === false && !selectedItem?.isToday ? (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 4,
+              fontSize: 'clamp(11px, 2.8vw, 12px)',
+              fontWeight: 400,
+              marginTop: 5,
+              color: 'var(--text-muted)',
+              flexWrap: 'wrap',
+            }}
+          >
+            <span>Daily breakdown records as portfolio history accumulates</span>
+            {selectedItem && (
+              <span style={{ color: 'var(--text-muted)', marginLeft: 4, fontSize: 11, opacity: 0.85 }}>
+                · {selectedItem.monthDay}
+              </span>
+            )}
           </div>
+        ) : (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 4,
+              fontSize: 'clamp(11px, 2.8vw, 12px)',
+              fontWeight: 500,
+              marginTop: 5,
+              color: isFromLastDayPos ? posColor : negColor,
+              flexWrap: 'wrap',
+            }}
+          >
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              {isFromLastDayPos ? <TrendingUp size={13} aria-hidden="true" /> : <TrendingDown size={13} aria-hidden="true" />}
+              <span>
+                {isFromLastDayPos ? '+' : ''}{fromLastDay.toFixed(1)}%
+              </span>
+              <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>from last day</span>
+            </div>
 
-          {selectedItem && (
-            <span style={{ color: 'var(--text-muted)', marginLeft: 4, fontSize: 11, opacity: 0.85 }}>
-              · {selectedItem.isToday ? 'Today' : selectedItem.monthDay}
-            </span>
-          )}
-        </div>
+            {selectedItem && (
+              <span style={{ color: 'var(--text-muted)', marginLeft: 4, fontSize: 11, opacity: 0.85 }}>
+                · {selectedItem.isToday ? 'Today' : selectedItem.monthDay}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* ── Bi-directional Rounded Bar Chart with Zero Baseline ── */}
@@ -541,12 +603,26 @@ export function DailyPnlBarCard({ holdings = [], prices = {}, metrics, loading }
                 : (isDark ? '0 0 14px rgba(255, 107, 115, 0.5)' : '0 2px 10px rgba(200, 50, 58, 0.35)')
               : 'none';
 
+            const hasSnapshot = item.hasRecordedSnapshot !== false || item.isToday;
+            const barAriaLabel = hasSnapshot
+              ? `${item.dayName} ${item.monthDay}: ${fmtDelta(item.pnl, true)} (${item.pnl >= 0 ? '+' : ''}${item.fromLastDayPct.toFixed(1)}%)`
+              : `${item.dayName} ${item.monthDay}: No snapshot recorded`;
+
             return (
               <div
                 key={item.dateKey}
+                role="button"
+                tabIndex={0}
+                aria-label={barAriaLabel}
                 onMouseEnter={() => setHoveredIndex(idx)}
                 onMouseLeave={() => setHoveredIndex(null)}
                 onClick={() => setHoveredIndex(idx)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setHoveredIndex(idx);
+                  }
+                }}
                 style={{
                   flex: 1,
                   minWidth: 0,
@@ -557,10 +633,28 @@ export function DailyPnlBarCard({ holdings = [], prices = {}, metrics, loading }
                   display: 'flex',
                   flexDirection: 'column',
                   touchAction: 'manipulation',
+                  outline: 'none',
                 }}
               >
-                {/* The Diverging Rounded Bar (Upwards if positive, Downwards if negative) */}
-                {isPos ? (
+                {/* The Diverging Rounded Bar (Upwards if positive, Downwards if negative) or unrecorded indicator */}
+                {!hasSnapshot ? (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      left: 2,
+                      right: 2,
+                      maxWidth: 32,
+                      margin: '0 auto',
+                      bottom: `${zeroFromBottomPct}%`,
+                      height: 3,
+                      background: 'var(--divider-1)',
+                      borderRadius: 2,
+                      opacity: isSelected ? 0.9 : 0.4,
+                      transition: 'opacity 0.15s ease',
+                      zIndex: 2,
+                    }}
+                  />
+                ) : isPos ? (
                   <div
                     style={{
                       position: 'absolute',

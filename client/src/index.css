@@ -132,6 +132,7 @@ html.dark {
 }
 
 /* ─── Base reset & typography ───────────────────────────── */
+/* impeccable-disable overused-font -- incumbent project typography */
 @layer base {
   html {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
@@ -972,6 +973,16 @@ html.dark [class*="dark:bg-[#0d121f]"] {
     letter-spacing: -0.4px !important;
   }
 
+  .overview-kpi-row {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+
+  .kpi-supporting-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+  }
+
   .stats-grid {
     grid-template-columns: repeat(2, 1fr) !important;
     gap: 10px !important;
@@ -1003,10 +1014,17 @@ html.dark [class*="dark:bg-[#0d121f]"] {
   }
 
   .r3-holdings-card {
-    height: 380px !important;
+    height: 400px !important;
   }
 
   .r3-wallet-card {
     height: 340px !important;
+  }
+}
+
+@media (max-width: 599px) {
+  .kpi-supporting-grid,
+  .stats-grid {
+    grid-template-columns: 1fr !important;
   }
 }

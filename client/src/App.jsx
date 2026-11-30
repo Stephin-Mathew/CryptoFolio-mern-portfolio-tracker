@@ -458,6 +458,9 @@ function AppContent() {
                       onResetLogo={handleResetLogo}
                       onOpenAuthModal={() => setIsAuthModalOpen(true)}
                       onOpenAddWalletModal={openAddWalletModal}
+                      onOpenAddHoldingModal={openAddHoldingModal}
+                      onOpenUploadModal={openUploadModal}
+                      onOpenJsonExtractModal={openJsonExtractModal}
                       onRefreshPrices={handleRefreshPrices}
                       rowStatuses={rowStatuses}
                     />

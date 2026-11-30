@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useCurrency } from '../context/CurrencyContext';
 import { getWalletColor, WALLET_PALETTE } from '../utils/assetColors';
 
-export function WalletWeightCard({ perWallet = [], wallets = [], totalPositions = 0 }) {
+export function WalletWeightCard({ perWallet = [], wallets = [], totalPositions = 0, onOpenAddWalletModal }) {
   const { fmt } = useCurrency();
 
   if (perWallet.length === 0) {
@@ -13,8 +13,28 @@ export function WalletWeightCard({ perWallet = [], wallets = [], totalPositions 
           <h2 className="card-title">Wallet Weight</h2>
           <span className="chip chip-neutral">0 wallets</span>
         </div>
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
-          No wallets yet
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, padding: 16 }}>
+          <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+            No custody wallets connected
+          </span>
+          {onOpenAddWalletModal ? (
+            <button
+              type="button"
+              onClick={onOpenAddWalletModal}
+              className="btn-primary"
+              style={{ fontSize: 12, padding: '6px 14px', borderRadius: 8, cursor: 'pointer' }}
+            >
+              + Create first wallet
+            </button>
+          ) : (
+            <Link
+              to="/wallets"
+              className="btn-primary"
+              style={{ fontSize: 12, padding: '6px 14px', borderRadius: 8, textDecoration: 'none', display: 'inline-block' }}
+            >
+              Go to Wallets →
+            </Link>
+          )}
         </div>
       </div>
     );
@@ -121,7 +141,14 @@ export function WalletWeightCard({ perWallet = [], wallets = [], totalPositions 
               </div>
 
               {/* Progress bar */}
-              <div style={{ height: 6, background: 'var(--wallet-track, #EEEFF2)', borderRadius: 3, overflow: 'hidden', marginLeft: 20 }}>
+              <div
+                role="progressbar"
+                aria-valuenow={Math.round(w.pct)}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={`${w.wallet?.name} allocation ${w.pct.toFixed(0)}%`}
+                style={{ height: 6, background: 'var(--wallet-track, #EEEFF2)', borderRadius: 3, overflow: 'hidden', marginLeft: 20 }}
+              >
                 <div style={{ width: `${Math.min(100, w.pct)}%`, height: 6, borderRadius: 3, background: color, transition: 'width 0.5s' }} />
               </div>
             </Link>
