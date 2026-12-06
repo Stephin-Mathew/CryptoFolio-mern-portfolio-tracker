@@ -4,15 +4,15 @@ import { ArrowLeft, RefreshCw, Trash2, TrendingUp, TrendingDown, DollarSign, Bar
 import { useCurrency } from '../context/CurrencyContext';
 import { computePortfolio, compute30dReturn } from '../utils/portfolioMetrics';
 import { useWallets } from '../context/WalletContext';
-import { PortfolioValueChart } from '../components/PortfolioValueChart';
-import { AllocationDonut } from '../components/AllocationDonut';
-import { HoldingsPerformanceTable } from '../components/HoldingsPerformanceTable';
-import { WalletBreakdownChart } from '../components/WalletBreakdownChart';
-import { RiskMetricsPanel } from '../components/RiskMetricsPanel';
-import { TopMoversCard } from '../components/TopMoversCard';
-import { DrawdownCard } from '../components/DrawdownCard';
-import { PnLContributionCard } from '../components/PnLContributionCard';
-import { UnrealizedGainsCard } from '../components/UnrealizedGainsCard';
+import { PortfolioValueChart } from '../components/Analytics/PortfolioValueChart';
+import { AllocationDonut } from '../components/Analytics/AllocationDonut';
+import { HoldingsPerformanceTable } from '../components/Analytics/HoldingsPerformanceTable';
+import { WalletBreakdownChart } from '../components/Analytics/WalletBreakdownChart';
+import { RiskMetricsPanel } from '../components/Analytics/RiskMetricsPanel';
+import { TopMoversCard } from '../components/Analytics/TopMoversCard';
+import { DrawdownCard } from '../components/Analytics/DrawdownCard';
+import { PnLContributionCard } from '../components/Analytics/PnLContributionCard';
+import { UnrealizedGainsCard } from '../components/Analytics/UnrealizedGainsCard';
 import api from '../api/axiosInstance';
 
 /* ─── Stat Tile ─────────────────────────────────────────────────────── */

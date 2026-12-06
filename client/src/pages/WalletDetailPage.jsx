@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useWallets } from '../context/WalletContext';
 import { useCurrency } from '../context/CurrencyContext';
 import { getWalletColor } from '../utils/assetColors';
-import { HoldingsTable } from '../components/HoldingsTable';
+import { HoldingsTable } from '../components/Holdings/HoldingsTable';
 import {
   ArrowLeft, Wallet, Plus, Edit2, Trash2,
   Coins, Landmark, CreditCard, Vault, Shield, IndianRupee,

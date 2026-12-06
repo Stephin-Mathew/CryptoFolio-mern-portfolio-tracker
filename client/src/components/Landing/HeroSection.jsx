@@ -1,52 +1,42 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Sparkles, ArrowRight, TrendingUp, TrendingDown, Wallet } from 'lucide-react';
-import ScrollReveal from './ScrollReveal';
+import { ArrowRight, Maximize2, Moon, Sun, Sparkles, Activity } from 'lucide-react';
+import { useElementScrollProgress, useReducedMotion } from './useScrollProgress';
 
 const HEADLINE_WORDS = [
-  { text: 'Track', accent: false },
   { text: 'Every', accent: false },
-  { text: 'Asset.', accent: false },
+  { text: 'wallet.', accent: false },
   { text: 'Every', accent: false },
-  { text: 'Wallet.', accent: false },
+  { text: 'asset.', accent: false },
   { text: 'One', accent: true },
-  { text: 'Dashboard.', accent: false },
+  { text: 'cockpit.', accent: false },
 ];
 
-const HOLDINGS = [
-  { symbol: 'BTC', name: 'Bitcoin', pct: '42.3%', delta: '+1.24%', up: true, color: '#F7931A' },
-  { symbol: 'ETH', name: 'Ethereum', pct: '28.1%', delta: '−0.81%', up: false, color: '#627EEA' },
-  { symbol: 'SOL', name: 'Solana', pct: '14.9%', delta: '+4.12%', up: true, color: '#9945FF' },
-];
-
-const WALLETS = [
-  { name: 'Binance', color: '#F3BA2F' },
-  { name: 'Coinbase', color: '#0052FF' },
-  { name: 'Ledger', color: '#888' },
-];
-
-export default function HeroSection({ onOpenAuthModal }) {
-  const cardRef = useRef(null);
+export default function HeroSection({ onOpenAuthModal, onOpenLightbox }) {
+  const stageRef = useRef(null);
   const [wordsVisible, setWordsVisible] = useState(false);
+  const [heroTheme, setHeroTheme] = useState('dark');
+  const reducedMotion = useReducedMotion();
+
+  // Flattens 3D perspective as the visitor scrolls down through the hero stage
+  const unfold = useElementScrollProgress(stageRef, {
+    startOffset: 0.95,
+    endOffset: 0.25,
+    settledValue: 1,
+  });
 
   useEffect(() => {
-    const timer = setTimeout(() => setWordsVisible(true), 100);
+    const timer = setTimeout(() => setWordsVisible(true), 60);
     return () => clearTimeout(timer);
   }, []);
 
-  const handleMouseMove = (e) => {
-    if (!cardRef.current) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width - 0.5;
-    const y = (e.clientY - rect.top) / rect.height - 0.5;
-    cardRef.current.style.transform = `perspective(1200px) rotateY(${x * 14}deg) rotateX(${y * -14}deg) scale(1.025)`;
-    cardRef.current.style.transition = 'transform 0.1s ease';
-  };
+  const rotateX = reducedMotion ? 0 : (1 - unfold) * 11;
+  const scale = reducedMotion ? 1 : 0.94 + unfold * 0.06;
+  const translateY = reducedMotion ? 0 : (1 - unfold) * 18;
+  const leftParallaxY = reducedMotion ? 0 : (unfold - 0.5) * -36;
+  const rightParallaxY = reducedMotion ? 0 : (unfold - 0.5) * 36;
 
-  const handleMouseLeave = () => {
-    if (!cardRef.current) return;
-    cardRef.current.style.transform = 'perspective(1200px) rotateY(0deg) rotateX(0deg) scale(1)';
-    cardRef.current.style.transition = 'transform 0.6s ease';
-  };
+  const currentShot = heroTheme === 'dark' ? '/screenshots/overview-dark.png' : '/screenshots/overview-light.png';
+  const currentLightboxIndex = heroTheme === 'dark' ? 0 : 1;
 
   return (
     <section
@@ -57,56 +47,31 @@ export default function HeroSection({ onOpenAuthModal }) {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        overflow: 'hidden',
-        padding: '120px 24px 100px',
+        padding: '112px 24px 88px',
         zIndex: 1,
         textAlign: 'center',
       }}
     >
-      {/* Badge chip */}
-      <div
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 8,
-          padding: '7px 16px',
-          borderRadius: 24,
-          background: 'rgba(99,102,241,0.12)',
-          border: '1px solid rgba(99,102,241,0.25)',
-          fontSize: 12,
-          fontWeight: 600,
-          color: '#A5B4FC',
-          marginBottom: 36,
-          letterSpacing: '0.03em',
-          textTransform: 'uppercase',
-          animation: 'landing-fade-in 0.6s ease forwards',
-        }}
-      >
-        <Sparkles size={13} />
-        AI-Powered · Multi-Wallet · Real-time
-      </div>
-
-      {/* Animated headline */}
+      {/* Headline */}
       <h1
         style={{
-          fontSize: 'clamp(40px, 7vw, 76px)',
+          fontSize: 'clamp(40px, 6.4vw, 72px)',
           fontWeight: 800,
           color: 'var(--l-text)',
-          lineHeight: 1.1,
-          letterSpacing: '-0.03em',
-          marginBottom: 28,
-          maxWidth: 800,
+          lineHeight: 1.07,
+          letterSpacing: '-0.035em',
+          margin: '0 0 22px',
+          maxWidth: 840,
         }}
       >
         {HEADLINE_WORDS.map((word, i) => (
           <span
-            key={i}
+            key={word.text + i}
             className="landing-word"
             style={{
-              animationDelay: wordsVisible ? `${i * 80}ms` : '9999s',
-              color: word.accent ? 'var(--l-accent)' : 'inherit',
-              marginRight: i === HEADLINE_WORDS.length - 1 ? 0 : '0.25em',
-              display: 'inline-block',
+              animationDelay: wordsVisible ? `${i * 65}ms` : '9999s',
+              color: word.accent ? '#818CF8' : 'inherit',
+              marginRight: i === HEADLINE_WORDS.length - 1 ? 0 : '0.24em',
             }}
           >
             {word.text}
@@ -114,250 +79,287 @@ export default function HeroSection({ onOpenAuthModal }) {
         ))}
       </h1>
 
-      {/* Subtitle */}
+      {/* Subcopy */}
       <p
         style={{
-          fontSize: 18,
+          fontSize: 'clamp(16px, 2vw, 18.5px)',
           color: 'var(--l-muted)',
-          lineHeight: 1.7,
-          maxWidth: 540,
-          marginBottom: 48,
-          animation: 'landing-fade-up 0.7s ease 600ms both',
+          lineHeight: 1.65,
+          maxWidth: 640,
+          margin: '0 auto 34px',
+          animation: 'landing-fade-up 0.65s cubic-bezier(0.16, 1, 0.3, 1) 260ms both',
         }}
       >
-        Manage Binance, Coinbase, Ledger, Robinhood, and custom wallets.
-        Snap a screenshot — AI extracts your holdings instantly.
+        Track crypto, US & Indian equities, mutual funds, and cash across every wallet in real time.
+        Drop any brokerage screenshot and let our 4-tier AI pipeline extract and reconcile your holdings.
       </p>
 
-      {/* CTA Buttons */}
+      {/* Primary & Secondary CTAs */}
       <div
         style={{
           display: 'flex',
           gap: 12,
           flexWrap: 'wrap',
           justifyContent: 'center',
-          marginBottom: 80,
-          animation: 'landing-fade-up 0.7s ease 800ms both',
+          marginBottom: 46,
+          animation: 'landing-fade-up 0.65s cubic-bezier(0.16, 1, 0.3, 1) 380ms both',
         }}
       >
         <button
+          type="button"
           onClick={onOpenAuthModal}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: 8,
-            padding: '14px 32px',
-            borderRadius: 14,
-            background: 'var(--l-accent)',
-            color: '#fff',
+            padding: '14px 30px',
+            borderRadius: 13,
+            background: '#6366F1',
+            color: '#FFFFFF',
             border: 'none',
-            fontSize: 16,
+            fontSize: 15.5,
             fontWeight: 700,
             cursor: 'pointer',
-            boxShadow: '0 8px 32px rgba(99,102,241,0.4)',
-            transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+            boxShadow: '0 10px 32px rgba(99, 102, 241, 0.42)',
+            transition: 'transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease',
+            fontFamily: 'inherit',
           }}
-          onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 12px 40px rgba(99,102,241,0.5)'; }}
-          onMouseLeave={e => { e.currentTarget.style.transform = ''; e.currentTarget.style.boxShadow = '0 8px 32px rgba(99,102,241,0.4)'; }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.transform = 'translateY(-2px)';
+            e.currentTarget.style.background = '#5558E6';
+            e.currentTarget.style.boxShadow = '0 14px 40px rgba(99, 102, 241, 0.55)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.transform = '';
+            e.currentTarget.style.background = '#6366F1';
+            e.currentTarget.style.boxShadow = '0 10px 32px rgba(99, 102, 241, 0.42)';
+          }}
         >
-          Get Started <ArrowRight size={16} />
+          Start Tracking Free
+          <ArrowRight size={16} />
         </button>
+
         <button
-          onClick={() => document.getElementById('demo-section')?.scrollIntoView({ behavior: 'smooth' })}
+          type="button"
+          onClick={() => document.getElementById('feature-showcase')?.scrollIntoView({ behavior: 'smooth' })}
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: 8,
-            padding: '14px 32px',
-            borderRadius: 14,
-            background: 'transparent',
-            color: 'var(--l-muted)',
-            border: '1px solid var(--l-border-hover)',
-            fontSize: 16,
+            padding: '14px 26px',
+            borderRadius: 13,
+            background: 'rgba(255, 255, 255, 0.04)',
+            color: 'var(--l-text)',
+            border: '1px solid rgba(255, 255, 255, 0.14)',
+            fontSize: 15.5,
             fontWeight: 600,
             cursor: 'pointer',
-            transition: 'all 0.15s ease',
+            transition: 'border-color 0.16s ease, background 0.16s ease',
+            fontFamily: 'inherit',
           }}
-          onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.3)'; e.currentTarget.style.color = 'var(--l-text)'; }}
-          onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--l-border-hover)'; e.currentTarget.style.color = 'var(--l-muted)'; }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.3)';
+            e.currentTarget.style.background = 'rgba(255, 255, 255, 0.08)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.14)';
+            e.currentTarget.style.background = 'rgba(255, 255, 255, 0.04)';
+          }}
         >
-          See how it works ↓
+          Explore Live Screens
         </button>
       </div>
 
-      {/* 3D Tilt Dashboard Card */}
-      <div
-        style={{
-          width: '100%',
-          maxWidth: 720,
-          animation: 'card-entrance 0.9s ease 400ms both',
-        }}
-      >
+      {/* Scroll-driven 3D Perspective Real App Stage */}
+      <div ref={stageRef} className="landing-hero-stage-wrap">
+        {/* Left Parallax Callout */}
         <div
-          ref={cardRef}
-          onMouseMove={handleMouseMove}
-          onMouseLeave={handleMouseLeave}
+          className="landing-hero-callout landing-hero-callout-left"
+          style={{ transform: `translate3d(0, ${leftParallaxY}px, 0)` }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 6 }}>
+            <Activity size={14} color="#10B981" />
+            <span style={{ fontSize: 11.5, fontWeight: 700, color: '#10B981', letterSpacing: '0.02em' }}>
+              Hourly Snapshots
+            </span>
+          </div>
+          <div style={{ fontSize: 12.5, fontWeight: 600, color: '#F4F5F8', marginBottom: 3 }}>
+            Pinned Trade Markers
+          </div>
+          <div style={{ fontSize: 11.5, color: 'rgba(244,245,248,0.58)', lineHeight: 1.45 }}>
+            Inspect buys, swaps, and P&L swings right on your net-worth curve.
+          </div>
+        </div>
+
+        {/* Right Parallax Callout */}
+        <div
+          className="landing-hero-callout landing-hero-callout-right"
+          style={{ transform: `translate3d(0, ${rightParallaxY}px, 0)` }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 6 }}>
+            <Sparkles size={14} color="#A5B4FC" />
+            <span style={{ fontSize: 11.5, fontWeight: 700, color: '#A5B4FC', letterSpacing: '0.02em' }}>
+              4-Tier AI Extraction
+            </span>
+          </div>
+          <div style={{ fontSize: 12.5, fontWeight: 600, color: '#F4F5F8', marginBottom: 3 }}>
+            Screenshot to Holdings
+          </div>
+          <div style={{ fontSize: 11.5, color: 'rgba(244,245,248,0.58)', lineHeight: 1.45 }}>
+            Gemini Vision + Tesseract OCR + Groq/OpenRouter with live price mismatch checks.
+          </div>
+        </div>
+
+        {/* Main 3D Window */}
+        <div
+          className="landing-screen-frame"
           style={{
-            background: 'var(--l-surface)',
-            border: '1px solid var(--l-border)',
-            borderRadius: 24,
-            overflow: 'hidden',
-            boxShadow: '0 40px 100px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.05)',
-            cursor: 'default',
-            transformStyle: 'preserve-3d',
+            transform: `perspective(1400px) rotateX(${rotateX.toFixed(2)}deg) translate3d(0, ${translateY.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`,
+            transformOrigin: 'center top',
+            transition: reducedMotion ? 'none' : 'transform 0.08s linear',
+            willChange: 'transform',
           }}
         >
-          {/* Card header */}
-          <div
-            style={{
-              background: 'var(--l-surface-2)',
-              borderBottom: '1px solid var(--l-border)',
-              padding: '14px 20px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}
-          >
+          {/* Window Chrome with Live Theme Toggle */}
+          <div className="landing-screen-chrome">
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <div style={{ display: 'flex', gap: 6 }}>
-                <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#FF5F57' }} />
-                <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#FEBC2E' }} />
-                <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#28C840' }} />
+              <div className="landing-screen-dots">
+                <span style={{ background: '#FF5F57' }} />
+                <span style={{ background: '#FEBC2E' }} />
+                <span style={{ background: '#28C840' }} />
               </div>
-              <span style={{ fontSize: 12, color: 'var(--l-muted)', fontWeight: 500, marginLeft: 8 }}>Portfolio — Live Dashboard</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: '#22C55E', fontWeight: 600 }}>
-              <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#22C55E', boxShadow: '0 0 6px #22C55E' }} />
-              Live
-            </div>
-          </div>
-
-          {/* Card content */}
-          <div style={{ padding: '24px 24px 20px' }}>
-            {/* Stats row */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 24 }}>
-              {[
-                { label: 'Total Value', value: '$124,832', sub: '+2.3% today', up: true },
-                { label: "Today's Gain", value: '+$2,841', sub: 'vs yesterday', up: true },
-                { label: '30-Day Return', value: '+18.4%', sub: 'Since Oct 23', up: true },
-              ].map((stat, i) => (
-                <div
-                  key={i}
-                  style={{
-                    background: 'rgba(255,255,255,0.03)',
-                    border: '1px solid var(--l-border)',
-                    borderRadius: 12,
-                    padding: '14px 16px',
-                  }}
-                >
-                  <div style={{ fontSize: 11, color: 'var(--l-caption)', marginBottom: 6 }}>{stat.label}</div>
-                  <div style={{ fontSize: 20, fontWeight: 700, color: stat.up ? '#22C55E' : '#EF4444', fontVariantNumeric: 'tabular-nums' }}>{stat.value}</div>
-                  <div style={{ fontSize: 11, color: 'var(--l-caption)', marginTop: 4 }}>{stat.sub}</div>
-                </div>
-              ))}
+              <span className="landing-screen-title" style={{ fontSize: 12, color: 'var(--l-muted)', fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                Overview Cockpit · 70 Holdings · 9 Wallets
+              </span>
             </div>
 
-            {/* Sparkline SVG */}
-            <div style={{ marginBottom: 20, borderRadius: 10, overflow: 'hidden', background: 'rgba(99,102,241,0.04)', padding: '12px 8px 4px' }}>
-              <svg viewBox="0 0 400 80" style={{ width: '100%', height: 60 }}>
-                <defs>
-                  <linearGradient id="sparkGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#6366F1" stopOpacity="0.3" />
-                    <stop offset="100%" stopColor="#6366F1" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M0,65 C30,60 50,55 80,45 C110,35 130,50 160,38 C190,26 210,42 240,30 C270,18 290,28 320,15 C350,8 370,12 400,5"
-                  fill="none"
-                  stroke="#6366F1"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  style={{
-                    strokeDasharray: 1000,
-                    strokeDashoffset: 0,
-                    animation: 'landing-draw-line 2s ease 1.2s both',
-                  }}
-                />
-                <path
-                  d="M0,65 C30,60 50,55 80,45 C110,35 130,50 160,38 C190,26 210,42 240,30 C270,18 290,28 320,15 C350,8 370,12 400,5 L400,80 L0,80 Z"
-                  fill="url(#sparkGrad)"
-                />
-              </svg>
-            </div>
-
-            {/* Holdings rows */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
-              {HOLDINGS.map((h, i) => (
-                <div
-                  key={h.symbol}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    padding: '10px 14px',
-                    background: 'rgba(255,255,255,0.03)',
-                    borderRadius: 10,
-                    animation: `landing-fade-up 0.4s ease ${1.4 + i * 0.1}s both`,
-                  }}
-                >
-                  <div style={{ width: 28, height: 28, borderRadius: '50%', background: h.color + '22', border: `1px solid ${h.color}44`, display: 'flex', alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
-                    <div style={{ width: 10, height: 10, borderRadius: '50%', background: h.color }} />
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--l-text)' }}>{h.symbol}</div>
-                    <div style={{ fontSize: 11, color: 'var(--l-caption)' }}>{h.name}</div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--l-muted)' }}>{h.pct}</div>
-                    <div style={{ fontSize: 12, fontWeight: 600, color: h.up ? '#22C55E' : '#EF4444' }}>{h.delta}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Wallet chips */}
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {WALLETS.map(w => (
-                <div
-                  key={w.name}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              {/* Dark / Light Screenshot Switcher */}
+              <div
+                role="group"
+                aria-label="Preview application theme"
+                style={{
+                  display: 'inline-flex',
+                  padding: 3,
+                  borderRadius: 9,
+                  background: 'rgba(255, 255, 255, 0.05)',
+                  border: '1px solid rgba(255, 255, 255, 0.09)',
+                  gap: 2,
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setHeroTheme('dark')}
+                  aria-pressed={heroTheme === 'dark'}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 6,
-                    padding: '5px 12px',
-                    borderRadius: 8,
-                    background: 'rgba(255,255,255,0.04)',
-                    border: '1px solid var(--l-border)',
-                    fontSize: 12,
-                    fontWeight: 500,
-                    color: 'var(--l-muted)',
+                    gap: 5,
+                    padding: '4px 10px',
+                    borderRadius: 7,
+                    border: 'none',
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                    background: heroTheme === 'dark' ? '#6366F1' : 'transparent',
+                    color: heroTheme === 'dark' ? '#FFFFFF' : 'rgba(244,245,248,0.6)',
+                    transition: 'background 0.15s ease, color 0.15s ease',
                   }}
                 >
-                  <div style={{ width: 7, height: 7, borderRadius: '50%', background: w.color }} />
-                  {w.name}
-                </div>
-              ))}
+                  <Moon size={12} />
+                  Dark
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setHeroTheme('light')}
+                  aria-pressed={heroTheme === 'light'}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    padding: '4px 10px',
+                    borderRadius: 7,
+                    border: 'none',
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                    background: heroTheme === 'light' ? '#F4F5F8' : 'transparent',
+                    color: heroTheme === 'light' ? '#0E0E17' : 'rgba(244,245,248,0.6)',
+                    transition: 'background 0.15s ease, color 0.15s ease',
+                  }}
+                >
+                  <Sun size={12} />
+                  Light
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onOpenLightbox?.(currentLightboxIndex)}
+                className="landing-expand-btn"
+                title="Inspect full resolution"
+                aria-label="Inspect full resolution"
+              >
+                <Maximize2 size={12} />
+                <span className="landing-expand-label">Expand</span>
+              </button>
             </div>
           </div>
-        </div>
-      </div>
 
-      {/* Scroll hint */}
-      <div
-        style={{
-          position: 'absolute',
-          bottom: 32,
-          left: '50%',
-          transform: 'translateX(-50%)',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: 8,
-          animation: 'float-y 2.5s ease-in-out infinite, landing-fade-in 1s ease 2s both',
-          opacity: 0,
-        }}
-      >
-        <div style={{ fontSize: 11, color: 'var(--l-caption)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Scroll</div>
-        <div style={{ width: 1, height: 32, background: 'linear-gradient(to bottom, var(--l-caption), transparent)' }} />
+          {/* Real Overview Screenshot (Dark / Light cross-fade) */}
+          <div
+            onClick={() => onOpenLightbox?.(currentLightboxIndex)}
+            style={{
+              position: 'relative',
+              width: '100%',
+              aspectRatio: '1917 / 910',
+              background: '#0B0B10',
+              cursor: 'zoom-in',
+              overflow: 'hidden',
+            }}
+          >
+            <img
+              src="/screenshots/overview-dark.png"
+              alt="Portfolio Tracker Overview Dashboard in Dark Theme"
+              width={1917}
+              height={910}
+              loading="eager"
+              decoding="async"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                opacity: heroTheme === 'dark' ? 1 : 0,
+                transition: 'opacity 0.35s ease',
+              }}
+            />
+            <img
+              src="/screenshots/overview-light.png"
+              alt="Portfolio Tracker Overview Dashboard in Light Theme"
+              width={1917}
+              height={912}
+              loading="eager"
+              decoding="async"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                opacity: heroTheme === 'light' ? 1 : 0,
+                transition: 'opacity 0.35s ease',
+              }}
+            />
+          </div>
+        </div>
+
+        <p style={{ marginTop: 14, fontSize: 12.5, color: 'var(--l-caption)' }}>
+          Actual application interface shown with live sample portfolio · Click screenshot to inspect full resolution
+        </p>
       </div>
     </section>
   );

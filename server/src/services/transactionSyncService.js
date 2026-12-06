@@ -1,12 +1,23 @@
 import { Holding } from '../models/Holding.js';
 import { Wallet } from '../models/Wallet.js';
 
+const FIAT_SYMBOLS = new Set(['INR', 'USD', 'EUR', 'GBP', 'CAD', 'AUD', 'JPY', 'CASH']);
+const STABLE_OR_FIAT_SYMBOLS = new Set([
+  ...FIAT_SYMBOLS,
+  'USDT', 'USDC', 'DAI', 'BUSD', 'TUSD', 'FDUSD', 'USDP', 'USDE', 'PYUSD',
+]);
+
+function isCashOrStable(assetType, symbol) {
+  const s = String(symbol || '').toUpperCase().trim();
+  return assetType === 'cash' || STABLE_OR_FIAT_SYMBOLS.has(s);
+}
+
 /**
  * Determine asset type based on symbol and target wallet.
  */
 function inferAssetType(symbol, walletType) {
   const s = String(symbol || '').toUpperCase().trim();
-  if (s === 'INR' || s === 'USD' || s === 'EUR' || s === 'GBP' || walletType === 'cash' || walletType === 'bank') {
+  if (FIAT_SYMBOLS.has(s) || walletType === 'cash' || walletType === 'bank') {
     return 'cash';
   }
   if (s.endsWith('.NS') || s.endsWith('.BO')) {
@@ -119,8 +130,10 @@ export async function syncTransactionBalances(tx, userId, direction = 'apply') {
         const oldQty = toHolding.quantity || 0;
         const newQty = oldQty + amt;
 
-        // If it's a buy and we have a unit price, update weighted average cost
-        if (type === 'buy' && unitPrice && unitPrice > 0 && newQty > 0) {
+        // Cash, fiat, and stablecoin holdings do not track capital-gain cost basis
+        if (isCashOrStable(toHolding.assetType, sym)) {
+          toHolding.avgBuyPrice = null;
+        } else if (type === 'buy' && unitPrice && unitPrice > 0 && newQty > 0) {
           const oldAvg = toHolding.avgBuyPrice != null ? toHolding.avgBuyPrice : unitPrice;
           toHolding.avgBuyPrice = ((oldQty * oldAvg) + (amt * unitPrice)) / newQty;
         }
@@ -143,7 +156,7 @@ export async function syncTransactionBalances(tx, userId, direction = 'apply') {
           assetType: inferredType,
           walletId: toWalletId || null,
           walletOrAccount: (inferredType === 'cash' && wallet) ? wallet.name : '',
-          avgBuyPrice: unitPrice && unitPrice > 0 ? unitPrice : null,
+          avgBuyPrice: (!isCashOrStable(inferredType, sym) && unitPrice && unitPrice > 0) ? unitPrice : null,
           currency: inferredType === 'cash' ? sym : undefined,
         });
       }

@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Plus, Search, X, Edit2, Trash2, ArrowRightLeft, RefreshCw } from 'lucide-react';
 import api from '../api/axiosInstance';
-import { TransactionFormModal } from '../components/TransactionFormModal';
-import { DeleteConfirmModal } from '../components/DeleteConfirmModal';
+import { TransactionFormModal } from '../components/Modals/TransactionFormModal';
+import { DeleteConfirmModal } from '../components/Modals/DeleteConfirmModal';
 import { useWallets } from '../context/WalletContext';
 
 const TYPE_CONFIG = {
