@@ -8,6 +8,21 @@ import { getAssetName } from './assetColors';
  * (isINR detection, cash = 1, fallback to avgBuyPrice, INR → USD conversion).
  */
 
+/** Fiat and stablecoin symbols that should not be treated as capital-gain assets. */
+export const STABLE_OR_FIAT_SYMBOLS = new Set([
+  'INR', 'USD', 'EUR', 'GBP', 'CAD', 'AUD', 'JPY', 'CASH',
+  'USDT', 'USDC', 'DAI', 'BUSD', 'TUSD', 'FDUSD', 'USDP', 'USDE', 'PYUSD',
+]);
+
+/** Returns true if a holding or aggregated symbol row is cash, fiat, or a stablecoin. */
+export function isCashOrStable(item) {
+  if (!item) return false;
+  return (
+    item.assetType === 'cash' ||
+    STABLE_OR_FIAT_SYMBOLS.has(String(item.symbol || '').toUpperCase().trim())
+  );
+}
+
 /** Shared isINR detection logic (mirrors existing PortfolioSummary). */
 export function detectIsINR(holding, priceEntry) {
   return (
@@ -107,7 +122,8 @@ export function computePortfolio(holdings = [], prices = {}, wallets = []) {
     total24hPnL += pnl24;
     total7dPnL += pnl7;
 
-    const rawCost = (h.avgBuyPrice != null && Number(h.avgBuyPrice) > 0)
+    const isStableOrCash = isCashOrStable(h);
+    const rawCost = (!isStableOrCash && h.avgBuyPrice != null && Number(h.avgBuyPrice) > 0)
       ? qty * Number(h.avgBuyPrice)
       : 0;
     const cost = isINR && inrRate > 0 ? rawCost / inrRate : rawCost;
@@ -286,9 +302,9 @@ export function computePortfolio(holdings = [], prices = {}, wallets = []) {
     };
   }
 
-  // Unrealized P&L & Cost basis analysis (all holdings with recorded avgBuyPrice)
+  // Unrealized P&L & Cost basis analysis (non-cash/non-stablecoin holdings with recorded avgBuyPrice)
   const costBasisHoldings = perSymbol
-    .filter((s) => s.hasCostBasis && s.costUsd > 0)
+    .filter((s) => !isCashOrStable(s) && s.hasCostBasis && s.costUsd > 0)
     .sort((a, b) => b.unrealizedPnlUsd - a.unrealizedPnlUsd);
 
   const totalCostBasisUsd = costBasisHoldings.reduce((sum, s) => sum + s.costUsd, 0);

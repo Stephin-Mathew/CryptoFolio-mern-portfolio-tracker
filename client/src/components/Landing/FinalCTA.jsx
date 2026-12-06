@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import ScrollReveal from './ScrollReveal';
 
 export default function FinalCTA({ onOpenAuthModal }) {
@@ -8,160 +8,101 @@ export default function FinalCTA({ onOpenAuthModal }) {
       style={{
         position: 'relative',
         zIndex: 1,
-        padding: '160px 24px',
+        padding: '130px 24px 140px',
         textAlign: 'center',
         overflow: 'hidden',
       }}
     >
-      {/* Gradient background glow */}
+      {/* Radial focal glow */}
       <div
         style={{
           position: 'absolute',
           inset: 0,
-          background: 'radial-gradient(ellipse 60% 60% at 50% 50%, rgba(99,102,241,0.12) 0%, transparent 100%)',
+          background: 'radial-gradient(ellipse 60% 60% at 50% 50%, rgba(99,102,241,0.14) 0%, transparent 100%)',
           pointerEvents: 'none',
         }}
       />
 
-      {/* Decorative rings */}
-      <div
-        style={{
-          position: 'absolute',
-          width: 600,
-          height: 600,
-          borderRadius: '50%',
-          border: '1px solid rgba(99,102,241,0.15)',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          pointerEvents: 'none',
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          width: 900,
-          height: 900,
-          borderRadius: '50%',
-          border: '1px solid rgba(99,102,241,0.07)',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          pointerEvents: 'none',
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          width: 1200,
-          height: 1200,
-          borderRadius: '50%',
-          border: '1px solid rgba(99,102,241,0.04)',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          pointerEvents: 'none',
-        }}
-      />
+      {/* Concentric rings */}
+      {[560, 860, 1160].map((size, i) => (
+        <div
+          key={size}
+          style={{
+            position: 'absolute',
+            width: size,
+            height: size,
+            borderRadius: '50%',
+            border: `1px solid rgba(99,102,241,${0.14 - i * 0.045})`,
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            pointerEvents: 'none',
+          }}
+        />
+      ))}
 
-      {/* Content */}
-      <div style={{ position: 'relative', zIndex: 1 }}>
+      <div style={{ position: 'relative', zIndex: 1, maxWidth: 680, margin: '0 auto' }}>
         <ScrollReveal>
-          {/* Badge */}
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '7px 16px',
-              borderRadius: 24,
-              background: 'rgba(99,102,241,0.12)',
-              border: '1px solid rgba(99,102,241,0.25)',
-              fontSize: 12,
-              fontWeight: 600,
-              color: '#A5B4FC',
-              marginBottom: 36,
-              letterSpacing: '0.03em',
-              textTransform: 'uppercase',
-            }}
-          >
-            <Sparkles size={13} />
-            Start for free today
-          </div>
-
-          {/* Headline */}
           <h2
             style={{
-              fontSize: 'clamp(40px, 6vw, 72px)',
-              fontWeight: 900,
+              fontSize: 'clamp(36px, 5.8vw, 66px)',
+              fontWeight: 800,
               color: 'var(--l-text)',
-              letterSpacing: '-0.04em',
-              lineHeight: 1.05,
-              marginBottom: 24,
+              letterSpacing: '-0.035em',
+              lineHeight: 1.06,
+              margin: '0 0 20px',
             }}
           >
-            Your entire portfolio.
-            <br />
-            <span
-              style={{
-                background: 'linear-gradient(135deg, #6366F1, #A5B4FC, #06B6D4)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                backgroundClip: 'text',
-              }}
-            >
-              One place.
-            </span>
+            Your entire portfolio.{' '}
+            <span style={{ color: '#818CF8' }}>One cockpit.</span>
           </h2>
 
-          {/* Sub */}
           <p
             style={{
-              fontSize: 18,
+              fontSize: 17.5,
               color: 'var(--l-muted)',
               maxWidth: 480,
-              margin: '0 auto 48px',
-              lineHeight: 1.7,
+              margin: '0 auto 38px',
+              lineHeight: 1.65,
             }}
           >
-            No spreadsheets. No manual entry. Just your wealth, beautifully tracked.
+            Import your first wallet from a screenshot in 30 seconds — no spreadsheets or manual copy-pasting.
           </p>
 
-          {/* CTA Button */}
           <button
+            type="button"
             onClick={onOpenAuthModal}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: 10,
-              padding: '18px 44px',
-              borderRadius: 16,
-              background: 'var(--l-accent)',
-              color: '#fff',
+              padding: '17px 40px',
+              borderRadius: 15,
+              background: '#6366F1',
+              color: '#FFFFFF',
               border: 'none',
-              fontSize: 18,
+              fontSize: 17,
               fontWeight: 700,
               cursor: 'pointer',
-              animation: 'landing-pulse-glow 2.5s ease-in-out infinite',
-              boxShadow: '0 8px 40px rgba(99,102,241,0.4)',
-              transition: 'transform 0.15s ease',
+              animation: 'landing-pulse-glow 2.8s ease-in-out infinite',
+              transition: 'transform 0.16s ease, background 0.16s ease',
+              fontFamily: 'inherit',
             }}
-            onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px) scale(1.02)'; }}
-            onMouseLeave={e => { e.currentTarget.style.transform = ''; }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.transform = 'translateY(-2px) scale(1.015)';
+              e.currentTarget.style.background = '#5558E6';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.transform = '';
+              e.currentTarget.style.background = '#6366F1';
+            }}
           >
-            Get Started — It's Free
+            Get Started Free
             <ArrowRight size={18} />
           </button>
 
-          {/* Fine print */}
-          <p
-            style={{
-              marginTop: 20,
-              fontSize: 13,
-              color: 'var(--l-caption)',
-            }}
-          >
-            No credit card required · Sign in with Google
+          <p style={{ marginTop: 18, fontSize: 13, color: 'var(--l-caption)' }}>
+            Clerk secured · Multi-wallet · Crypto, Equities, Mutual Funds & Cash
           </p>
         </ScrollReveal>
       </div>

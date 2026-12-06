@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import api from '../api/axiosInstance';
-import { PriceEditModal } from '../components/PriceEditModal';
-import { LogoPickerModal } from '../components/LogoPickerModal';
+import { PriceEditModal } from '../components/Modals/PriceEditModal';
+import { LogoPickerModal } from '../components/Modals/LogoPickerModal';
 import {
   Search,
   RefreshCw,

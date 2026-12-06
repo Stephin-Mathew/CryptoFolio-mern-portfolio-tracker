@@ -15,14 +15,15 @@ import { WalletDetailPage } from './pages/WalletDetailPage';
 import { CashWalletPage } from './pages/CashWalletPage';
 import { DevPriceLogsPage } from './pages/DevPriceLogsPage';
 import { TransactionsPage } from './pages/TransactionsPage';
-import { HoldingFormModal } from './components/HoldingFormModal';
-import { WalletFormModal } from './components/WalletFormModal';
-import { ScreenshotUploadModal } from './components/ScreenshotUploadModal';
-import { JsonExtractModal } from './components/JsonExtractModal';
-import { ExtractionReviewModal } from './components/ExtractionReviewModal';
-import { DeleteConfirmModal } from './components/DeleteConfirmModal';
-import { AuthModal } from './components/AuthModal';
-import { LoadingScreen } from './components/LoadingScreen';
+import { HoldingFormModal } from './components/Modals/HoldingFormModal';
+import { WalletFormModal } from './components/Modals/WalletFormModal';
+import { ScreenshotUploadModal } from './components/Extraction/ScreenshotUploadModal';
+import { JsonExtractModal } from './components/Extraction/JsonExtractModal';
+import { ExtractionReviewModal } from './components/Extraction/ExtractionReviewModal';
+import { DeleteConfirmModal } from './components/Modals/DeleteConfirmModal';
+import { AuthModal } from './components/Modals/AuthModal';
+import { LoadingScreen } from './components/Common/LoadingScreen';
+import LandingPage from './components/Landing/LandingPage';
 import { sortWalletsByValue } from './utils/walletUtils';
 
 
@@ -375,6 +376,15 @@ function AppContent() {
   }
 
   const showRail = isAuthenticated;
+
+  if (!isAuthenticated && location.pathname === '/') {
+    return (
+      <CurrencyProvider prices={prices}>
+        <LandingPage onOpenAuthModal={() => setIsAuthModalOpen(true)} />
+        <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
+      </CurrencyProvider>
+    );
+  }
 
   return (
     <CurrencyProvider prices={prices}>

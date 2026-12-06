@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { AssetTypeTabs } from '../components/AssetTypeTabs';
-import { HoldingsTable } from '../components/HoldingsTable';
+import { AssetTypeTabs } from '../components/Holdings/AssetTypeTabs';
+import { HoldingsTable } from '../components/Holdings/HoldingsTable';
 import { useCurrency } from '../context/CurrencyContext';
 
 export function HoldingsPage({

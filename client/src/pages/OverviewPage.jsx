@@ -14,11 +14,11 @@ import LandingPage from '../components/Landing/LandingPage';
 import { useCurrency } from '../context/CurrencyContext';
 import { computePortfolio, compute30dReturn } from '../utils/portfolioMetrics';
 import { useWallets } from '../context/WalletContext';
-import { PortfolioValueChart } from '../components/PortfolioValueChart';
-import { HoldingsPanel } from '../components/HoldingsPanel';
-import { WalletWeightCard } from '../components/WalletWeightCard';
-import { TopMoversCard } from '../components/TopMoversCard';
-import { DailyPnlBarCard } from '../components/DailyPnlBarCard';
+import { PortfolioValueChart } from '../components/Analytics/PortfolioValueChart';
+import { HoldingsPanel } from '../components/Holdings/HoldingsPanel';
+import { WalletWeightCard } from '../components/Analytics/WalletWeightCard';
+import { TopMoversCard } from '../components/Analytics/TopMoversCard';
+import { DailyPnlBarCard } from '../components/Analytics/DailyPnlBarCard';
 
 // ── Onboarding Launchpad for first-time / zero-holding users ──────
 function OnboardingLaunchpad({ onOpenUploadModal, onOpenAddWalletModal, onOpenAddHoldingModal, onDismiss }) {
@@ -357,7 +357,7 @@ export function OverviewPage({
     setOnboardingDismissed(true);
     try {
       localStorage.setItem('apex_onboarding_dismissed', 'true');
-    } catch (e) {}
+    } catch (e) { }
   };
 
   const metrics = useMemo(
