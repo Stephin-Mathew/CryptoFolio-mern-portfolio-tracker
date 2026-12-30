@@ -10,6 +10,59 @@ const router = express.Router();
 router.use(authenticateToken);
 
 /**
+ * Enrich compact PriceFetchLog results with static metadata (logoUrl, cmcId, schemeName)
+ * from PriceCache, handling missing cache entries gracefully.
+ */
+async function enrichLogsWithCacheMetadata(logs, preloadedCacheMap = null) {
+  if (!Array.isArray(logs) || logs.length === 0) return logs;
+
+  let cacheMap = preloadedCacheMap;
+  if (!cacheMap) {
+    const symbolSet = new Set();
+    for (const log of logs) {
+      for (const r of log.results || []) {
+        if (r.symbol) symbolSet.add(String(r.symbol).toUpperCase());
+        if (r.mappedTo) symbolSet.add(String(r.mappedTo).toUpperCase());
+      }
+    }
+
+    cacheMap = new Map();
+    if (symbolSet.size > 0) {
+      const cacheDocs = await PriceCache.find({ symbol: { $in: [...symbolSet] } })
+        .select('symbol logoUrl cmcId schemeName')
+        .lean();
+      for (const doc of cacheDocs) {
+        cacheMap.set(String(doc.symbol).toUpperCase(), doc);
+      }
+    }
+  }
+
+  return logs.map((log) => ({
+    ...log,
+    results: (log.results || []).map((r) => {
+      const symKey = r.symbol ? String(r.symbol).toUpperCase() : '';
+      const mappedKey = r.mappedTo ? String(r.mappedTo).toUpperCase() : '';
+      const cached = cacheMap.get(symKey) || (mappedKey ? cacheMap.get(mappedKey) : null);
+
+      const cmcId = r.cmcId ?? cached?.cmcId ?? null;
+      const logoUrl =
+        r.logoUrl ||
+        cached?.logoUrl ||
+        (cmcId ? `https://s2.coinmarketcap.com/static/img/coins/64x64/${cmcId}.png` : null);
+      const schemeName = r.schemeName ?? cached?.schemeName ?? null;
+
+      return {
+        ...r,
+        currency: r.currency || 'USD',
+        cmcId,
+        logoUrl,
+        schemeName,
+      };
+    }),
+  }));
+}
+
+/**
  * @route   GET /api/dev/price-logs
  * @desc    Get paginated price fetch logs with optional filters
  * @access  Private
@@ -46,15 +99,17 @@ router.get('/price-logs', async (req, res) => {
 
     const sort = { [sortBy]: sortOrder === 'asc' ? 1 : -1 };
 
-    const [logs, totalCount] = await Promise.all([
+    const [rawLogs, totalCount] = await Promise.all([
       PriceFetchLog.find(filter).sort(sort).skip(skip).limit(limitNum).lean(),
       PriceFetchLog.countDocuments(filter),
     ]);
 
+    // Enrich with PriceCache metadata (logoUrl, cmcId, schemeName) before filtering
+    let processedLogs = await enrichLogsWithCacheMetadata(rawLogs);
+
     // Apply symbol-level filters
-    let processedLogs = logs;
     if (search || source || status || assetType) {
-      processedLogs = logs.map((log) => {
+      processedLogs = processedLogs.map((log) => {
         let filteredResults = log.results || [];
 
         if (search) {
@@ -111,12 +166,14 @@ router.get('/price-logs/stats', async (req, res) => {
   try {
     const [
       totalBatches,
+      archivedBatches,
       recentBatches,
       cacheEntries,
       overrideEntries,
       holdingCount,
     ] = await Promise.all([
       PriceFetchLog.countDocuments(),
+      PriceFetchLog.countDocuments({ isDailyArchive: true }),
       PriceFetchLog.find().sort({ fetchedAt: -1 }).limit(5).lean(),
       PriceCache.find().lean(),
       PriceOverride.find({ userId: req.user._id }).lean(),
@@ -188,6 +245,7 @@ router.get('/price-logs/stats', async (req, res) => {
     res.json({
       stats: {
         totalBatches,
+        archivedBatches,
         batchesLast24h: recentLogs.length,
         totalFetches24h,
         totalSuccess24h,
@@ -278,6 +336,9 @@ const PROVIDER_METADATA = [
 router.get('/sources', async (req, res) => {
   try {
     const allCache = await PriceCache.find().lean();
+    const cacheBySymbol = new Map(
+      allCache.map((c) => [String(c.symbol).toUpperCase(), c])
+    );
 
     // Query latest log batch for each provider
     const providerData = await Promise.all(
@@ -287,7 +348,7 @@ router.get('/sources', async (req, res) => {
           : [meta.id];
 
         // Find the most recent log batch that included this source
-        const latestBatch = await PriceFetchLog.findOne({
+        const rawLatestBatch = await PriceFetchLog.findOne({
           'results.source': { $in: sourceKeys },
         })
           .sort({ fetchedAt: -1 })
@@ -299,12 +360,13 @@ router.get('/sources', async (req, res) => {
         let latestCallTrigger = null;
         let latestBatchId = null;
 
-        if (latestBatch) {
-          latestBatchId = latestBatch.batchId;
-          latestCallTime = latestBatch.fetchedAt;
-          latestCallDurationMs = latestBatch.durationMs;
-          latestCallTrigger = latestBatch.trigger;
-          latestCallItems = (latestBatch.results || []).filter((r) =>
+        if (rawLatestBatch) {
+          const [enrichedBatch] = await enrichLogsWithCacheMetadata([rawLatestBatch], cacheBySymbol);
+          latestBatchId = enrichedBatch.batchId;
+          latestCallTime = enrichedBatch.fetchedAt;
+          latestCallDurationMs = enrichedBatch.durationMs;
+          latestCallTrigger = enrichedBatch.trigger;
+          latestCallItems = (enrichedBatch.results || []).filter((r) =>
             sourceKeys.includes(r.source)
           );
         }
@@ -380,10 +442,11 @@ router.get('/sources', async (req, res) => {
  */
 router.get('/price-logs/:batchId', async (req, res) => {
   try {
-    const log = await PriceFetchLog.findOne({ batchId: req.params.batchId }).lean();
-    if (!log) {
+    const rawLog = await PriceFetchLog.findOne({ batchId: req.params.batchId }).lean();
+    if (!rawLog) {
       return res.status(404).json({ message: 'Batch not found' });
     }
+    const [log] = await enrichLogsWithCacheMetadata([rawLog]);
     res.json({ log });
   } catch (error) {
     console.error('Dev Batch Detail Error:', error);

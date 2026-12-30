@@ -13,6 +13,7 @@ import extractRoutes from './routes/extract.js';
 import devLogsRoutes from './routes/devLogs.js';
 import transactionsRoutes from './routes/transactions.js';
 import { initPriceCron, sanitizeStockCache } from './services/priceService.js';
+import { initPriceLogArchiveCron } from './services/priceLogArchiveService.js';
 import { initSnapshotCron } from './services/historyService.js';
 
 const app = express();
@@ -76,6 +77,7 @@ const startServer = async () => {
   // Clean up any corrupt stock change24h values before starting the cron
   await sanitizeStockCache();
   initPriceCron();
+  initPriceLogArchiveCron();
   initSnapshotCron();
   
   app.listen(PORT, () => {
