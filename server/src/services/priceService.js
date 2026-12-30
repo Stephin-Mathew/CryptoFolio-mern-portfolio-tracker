@@ -767,7 +767,7 @@ const COINGECKO_ID_MAP = {
 // Price cache layer
 // ─────────────────────────────────────────────────────────────────────────────
 
-const PRICE_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes staleness threshold
+export const PRICE_CACHE_TTL_MS = 20 * 60 * 1000; // 20 minutes staleness threshold (aligned with 15-min cron)
 
 /**
  * Get cached or live price object for requested symbols array.
@@ -1483,53 +1483,67 @@ export const fetchAndCachePrices = async (symbols = [], triggerType = 'cache_mis
     })
   );
 
-  // ── 7. Log the batch fetch to PriceFetchLog ─────────────────────────────────
+  // ── 7. Log the batch fetch to PriceFetchLog (compact format) ──────────────────
+  const sanitizeLogText = (value, maxLen) => {
+    if (value === null || value === undefined) return undefined;
+    let str;
+    if (typeof value === 'string') {
+      str = value;
+    } else {
+      try {
+        str = JSON.stringify(value);
+      } catch {
+        str = String(value);
+      }
+    }
+    const clean = str.replace(/\s+/g, ' ').trim();
+    if (!clean) return undefined;
+    return clean.length > maxLen ? `${clean.slice(0, maxLen - 1)}…` : clean;
+  };
+
   try {
     const batchDuration = Date.now() - batchStart;
     const logResults = symbols.map((sym) => {
       const entry = result[sym] || {};
       const srcInfo = symbolSourceMap[sym] || {};
-      const success = srcInfo.success !== undefined ? srcInfo.success : (entry.price > 0);
+      const success = Boolean(srcInfo.success !== undefined ? srcInfo.success : (entry.price > 0));
       const assetType = srcInfo.assetType || entry.assetType || (
         isMfSchemeCode(sym) ? 'mutual_fund'
           : (isStockTicker(sym) || sym.endsWith('.NS') || sym.endsWith('.BO')) ? 'stock'
             : 'crypto'
       );
 
-      // Determine logo source
-      let logoSource = null;
-      if (entry.logoUrl) {
-        if (entry.logoUrl.includes('coinmarketcap.com')) logoSource = 'cmc';
-        else if (entry.logoUrl.includes('financialmodelingprep.com')) logoSource = 'fmp';
-        else if (entry.logoUrl.includes('parqet.com')) logoSource = 'parqet';
-        else logoSource = 'other';
-      }
-
-      return {
+      const item = {
         symbol: sym,
         source: srcInfo.source || (entry.cmcId ? 'cmc' : (entry.assetType === 'stock' ? 'yahoo' : 'unknown')),
         price: entry.price || 0,
         assetType,
         success,
-        statusCode: srcInfo.statusCode || (entry.statusCode ?? (success ? 200 : null)),
-        error: srcInfo.error || null,
-        errorDetails: srcInfo.errorDetails || null,
-        url: srcInfo.url || null,
-        mappedFrom: srcInfo.mappedFrom || null,
-        mappedTo: srcInfo.mappedTo || null,
-        logoUrl: entry.logoUrl || null,
-        logoSource,
-        cmcId: entry.cmcId || srcInfo.cmcId || null,
-        change24h: entry.change24h ?? null,
-        change7d: entry.change7d ?? null,
-        change30d: entry.change30d ?? null,
-        currency: entry.currency || 'USD',
-        priceInr: entry.priceInr ?? null,
-        navInr: entry.navInr ?? null,
-        schemeName: entry.schemeName ?? null,
-        wasCached: false,
-        wasStale: false,
       };
+
+      const statusCode = srcInfo.statusCode ?? entry.statusCode ?? (success ? 200 : undefined);
+      if (statusCode !== null && statusCode !== undefined) item.statusCode = statusCode;
+
+      if (srcInfo.mappedFrom) item.mappedFrom = srcInfo.mappedFrom;
+      if (srcInfo.mappedTo) item.mappedTo = srcInfo.mappedTo;
+      if (entry.change24h !== null && entry.change24h !== undefined) item.change24h = entry.change24h;
+      if (entry.change7d !== null && entry.change7d !== undefined) item.change7d = entry.change7d;
+      if (entry.change30d !== null && entry.change30d !== undefined) item.change30d = entry.change30d;
+      if (entry.currency && entry.currency !== 'USD') item.currency = entry.currency;
+      if (entry.priceInr !== null && entry.priceInr !== undefined) item.priceInr = entry.priceInr;
+      if (entry.navInr !== null && entry.navInr !== undefined) item.navInr = entry.navInr;
+
+      // Store error diagnostics and target URL only when the fetch fails
+      if (!success) {
+        const errMsg = sanitizeLogText(srcInfo.error, 200);
+        const errDetails = sanitizeLogText(srcInfo.errorDetails, 400);
+        const reqUrl = sanitizeLogText(srcInfo.url, 300);
+        if (errMsg) item.error = errMsg;
+        if (errDetails && errDetails !== errMsg) item.errorDetails = errDetails;
+        if (reqUrl) item.url = reqUrl;
+      }
+
+      return item;
     });
 
     const successCount = logResults.filter((r) => r.success).length;
@@ -1583,11 +1597,11 @@ export const sanitizeStockCache = async () => {
 };
 
 /**
- * Initialize background cron job to refresh cached price data every 5 minutes
+ * Initialize background cron job to refresh cached price data every 15 minutes
  */
 export const initPriceCron = () => {
-  console.log('⏱️ Initializing PriceCache cron job (runs every 5 minutes)...');
-  cron.schedule('*/5 * * * *', async () => {
+  console.log('⏱️ Initializing PriceCache cron job (runs every 15 minutes)...');
+  cron.schedule('*/15 * * * *', async () => {
     try {
       // Fetch cached entries WITH their assetType so we can correctly partition
       // stock/MF/crypto symbols without relying solely on Holdings DB lookup

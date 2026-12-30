@@ -1058,7 +1058,7 @@ export const DevPriceLogsPage = () => {
                 ) : (
                   filteredCache.map((c) => {
                     const atc = ASSET_TYPE_COLORS[c.assetType] || ASSET_TYPE_COLORS.crypto;
-                    const isStale = c.staleness > 10 * 60 * 1000;
+                    const isStale = c.staleness > 20 * 60 * 1000;
                     return (
                       <tr key={c.symbol} style={{ borderBottom: '1px solid var(--divider-2)' }}>
                         <td style={{ padding: '8px 12px', fontWeight: 600, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>
@@ -1206,7 +1206,7 @@ export const DevPriceLogsPage = () => {
           </div>
           <div style={{ padding: '10px 16px', borderTop: '1px solid var(--divider-1)', fontSize: 11, color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between' }}>
             <span>{filteredCache.length} entries</span>
-            <span>Stale threshold: 10 minutes</span>
+            <span>Stale threshold: 20 minutes</span>
           </div>
         </div>
       )}
@@ -1269,6 +1269,24 @@ export const DevPriceLogsPage = () => {
                         >
                           {log.trigger}
                         </span>
+
+                        {log.isDailyArchive && (
+                          <span
+                            title={log.archiveDay ? `Daily archive for ${log.archiveDay}` : 'Daily archive'}
+                            style={{
+                              padding: '2px 7px',
+                              borderRadius: 5,
+                              fontSize: 9,
+                              fontWeight: 700,
+                              background: 'rgba(16, 185, 129, 0.12)',
+                              color: '#10B981',
+                              textTransform: 'uppercase',
+                              letterSpacing: '.04em',
+                            }}
+                          >
+                            Archive{log.archiveDay ? ` · ${log.archiveDay}` : ''}
+                          </span>
+                        )}
 
                         <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>
                           {log.totalSymbols} symbols
